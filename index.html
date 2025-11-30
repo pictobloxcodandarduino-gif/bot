@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>چت‌بات واقعی با API</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn&display=swap" rel="stylesheet">
+
+<style>
+body {
+    font-family: 'Vazirmatn', sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(120deg,#0099ff,#00ff99,#ffffff);
+    background-size: 300% 300%;
+    animation: bg 10s infinite alternate;
+}
+@keyframes bg {
+    0%{background-position: left;}
+    100%{background-position: right;}
+}
+
+header {
+    text-align: center;
+    padding: 20px;
+    font-size: 2em;
+    font-weight: bold;
+    color: white;
+    background: rgba(0,0,0,0.4);
+}
+
+.container {
+    padding: 20px;
+    max-width: 600px;
+    margin: auto;
+}
+
+.box {
+    background: rgba(0,0,0,0.45);
+    margin-bottom: 20px;
+    padding: 20px;
+    border-radius: 15px;
+    color: white;
+}
+
+textarea, input {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    background: #ff5050;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+button:hover { background:#ff3030; }
+
+#messages {
+    height: 220px;
+    overflow-y: auto;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.msg-user { text-align: right; color: #0f0; margin-bottom: 6px; }
+.msg-bot { text-align: left; color: #0ff; margin-bottom: 6px; }
+img {
+    max-width: 100%;
+    margin-top: 10px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>چت‌بات واقعی + تصویرساز</header>
+
+<div class="container">
+
+<div class="box">
+    <h2>چت</h2>
+    <div id="messages"></div>
+    <textarea id="chat" placeholder="پیام خودت رو بنویس..."></textarea>
+    <button onclick="sendMsg()">ارسال</button>
+</div>
+
+<div class="box">
+    <h2>ساخت تصویر</h2>
+    <input id="imgPrompt" placeholder="مثال: یک شیر در فضا">
+    <button onclick="makeImg()">بساز</button>
+    <div id="imgBox"></div>
+</div>
+
+</div>
+
+<script>
+
+// ************** فقط این خط رو تغییر بده **************
+const thisKey = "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";
+// ******************************************************
+
+// ----------- چت واقعی از API -------------
+async function realChat(msg){
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + thisKey
+        },
+        body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [{role: "user", content: msg}]
+        })
+    });
+
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content || "خطا در دریافت جواب";
+}
+
+// ----------- تولید تصویر واقعی -------------
+async function realImg(prompt){
+    const res = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + thisKey
+        },
+        body: JSON.stringify({
+            model: "gpt-image-1",
+            prompt: prompt,
+            size: "512x512"
+        })
+    });
+
+    const data = await res.json();
+    return data.data?.[0]?.url || null;
+}
+
+// ----------- ارسال پیام -------------
+async function sendMsg(){
+    let msg = document.getElementById("chat").value.trim();
+    if(!msg) return;
+
+    let box = document.getElementById("messages");
+    box.innerHTML += `<div class="msg-user">🙋‍♂️ ${msg}</div>`;
+    document.getElementById("chat").value = "";
+
+    let reply = await realChat(msg);
+
+    box.innerHTML += `<div class="msg-bot">🤖 ${reply}</div>`;
+    box.scrollTop = box.scrollHeight;
+}
+
+// ----------- ساخت تصویر -------------
+async function makeImg(){
+    let prompt = document.getElementById("imgPrompt").value.trim();
+    if(!prompt) return;
+
+    document.getElementById("imgBox").innerHTML = "<p>در حال تولید تصویر...</p>";
+
+    let url = await realImg(prompt);
+
+    if(url){
+        document.getElementById("imgBox").innerHTML = `<img src="${url}">`;
+    } else {
+        document.getElementById("imgBox").innerHTML = "<p>خطا در ساخت تصویر</p>";
+    }
+}
+
+</script>
+
+</body>
+</html>
